@@ -462,6 +462,60 @@
         </div>
       </div>
 
+    </div>
+
+
+        <!-- Bottom Section - Expenses Breakdown -->
+    <div class="bottom-section">
+      <div class="card-header">
+        <span class="card-title">Expenses Breakdown</span>
+        <span style="color: #a0aec0; font-size: 13px;">
+          Total: ₹{{stats.expense | number:'1.2-2'}}
+        </span>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading" style="text-align: center; padding: 40px;">
+        <i class="fas fa-spinner fa-spin" style="font-size: 32px; color: #2dd4bf;"></i>
+        <p style="margin-top: 10px; color: #a0aec0;">Loading expenses...</p>
+      </div>
+
+      <!-- No Expenses State -->
+      <div *ngIf="!loading && expenseBreakdown.length === 0" style="text-align: center; padding: 40px;">
+        <i class="fas fa-smile" style="font-size: 48px; color: #10b981; margin-bottom: 15px;"></i>
+        <p style="font-weight: 600; color: #10b981;">No expenses yet!</p>
+        <p style="font-size: 14px; color: #a0aec0; margin-top: 5px;">Start tracking your spending</p>
+      </div>
+
+      <!-- Expense Cards Grid -->
+      <div class="expenses-grid" *ngIf="!loading && expenseBreakdown.length > 0">
+        <div class="expense-card" *ngFor="let expense of expenseBreakdown">
+          <div class="expense-header">
+            <div class="expense-icon">
+              <i class="fas {{getCategoryIcon(expense.category)}}" style="color: #a0aec0;"></i>
+            </div>
+            <div class="expense-arrow">
+              <i class="fas fa-arrow-right"></i>
+            </div>
+          </div>
+          <div class="expense-category" style="text-transform: capitalize;">
+            {{expense.category}}
+          </div>
+          <div class="expense-amount">₹{{expense.amount | number:'1.2-2'}}</div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 5px;">
+            <div class="expense-change" [ngClass]="expense.change.direction">
+              <span>{{expense.percentage}}%</span>
+              <i class="fas"
+                [ngClass]="expense.change.direction === 'increase' ? 'fa-arrow-up' : 'fa-arrow-down'"></i>
+            </div>
+            <div style="font-size: 11px; color: #a0aec0;">
+              {{expense.count}} transaction{{expense.count > 1 ? 's' : ''}}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
       <!-- Transactions Section Wrapper -->
       <div class="transactions-section">
 
@@ -526,57 +580,8 @@
 
       </div>
 
-    </div>
+    
 
-    <!-- Bottom Section - Expenses Breakdown -->
-    <div class="bottom-section">
-      <div class="card-header">
-        <span class="card-title">Expenses Breakdown</span>
-        <span style="color: #a0aec0; font-size: 13px;">
-          Total: ₹{{stats.expense | number:'1.2-2'}}
-        </span>
-      </div>
 
-      <!-- Loading State -->
-      <div *ngIf="loading" style="text-align: center; padding: 40px;">
-        <i class="fas fa-spinner fa-spin" style="font-size: 32px; color: #2dd4bf;"></i>
-        <p style="margin-top: 10px; color: #a0aec0;">Loading expenses...</p>
-      </div>
-
-      <!-- No Expenses State -->
-      <div *ngIf="!loading && expenseBreakdown.length === 0" style="text-align: center; padding: 40px;">
-        <i class="fas fa-smile" style="font-size: 48px; color: #10b981; margin-bottom: 15px;"></i>
-        <p style="font-weight: 600; color: #10b981;">No expenses yet!</p>
-        <p style="font-size: 14px; color: #a0aec0; margin-top: 5px;">Start tracking your spending</p>
-      </div>
-
-      <!-- Expense Cards Grid -->
-      <div class="expenses-grid" *ngIf="!loading && expenseBreakdown.length > 0">
-        <div class="expense-card" *ngFor="let expense of expenseBreakdown">
-          <div class="expense-header">
-            <div class="expense-icon">
-              <i class="fas {{getCategoryIcon(expense.category)}}" style="color: #a0aec0;"></i>
-            </div>
-            <div class="expense-arrow">
-              <i class="fas fa-arrow-right"></i>
-            </div>
-          </div>
-          <div class="expense-category" style="text-transform: capitalize;">
-            {{expense.category}}
-          </div>
-          <div class="expense-amount">₹{{expense.amount | number:'1.2-2'}}</div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 5px;">
-            <div class="expense-change" [ngClass]="expense.change.direction">
-              <span>{{expense.percentage}}%</span>
-              <i class="fas"
-                [ngClass]="expense.change.direction === 'increase' ? 'fa-arrow-up' : 'fa-arrow-down'"></i>
-            </div>
-            <div style="font-size: 11px; color: #a0aec0;">
-              {{expense.count}} transaction{{expense.count > 1 ? 's' : ''}}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
   </div>
 </div>

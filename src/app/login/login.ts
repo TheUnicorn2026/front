@@ -1,8 +1,10 @@
-import { Component, OnInit, OnDestroy  } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { catchError, finalize, timeout } from 'rxjs/operators';
+import { of } from 'rxjs';
 
 @Component({
   selector: 'app-login',
@@ -44,7 +46,8 @@ export class Login implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private http: HttpClient,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) { }
 
   ngOnInit(): void {
@@ -151,6 +154,7 @@ export class Login implements OnInit, OnDestroy {
   switchForm(formName: 'login' | 'register' | 'forgot' | 'otp' | 'resetPassword'): void {
     this.currentForm = formName;
     this.alert.show = false;
+    this.cdr.detectChanges();
   }
 
   /**
@@ -162,9 +166,11 @@ export class Login implements OnInit, OnDestroy {
       message: message,
       type: type
     };
+    this.cdr.detectChanges();
 
     setTimeout(() => {
       this.alert.show = false;
+      this.cdr.detectChanges();
     }, 4000);
   }
 
@@ -178,39 +184,52 @@ export class Login implements OnInit, OnDestroy {
     }
 
     this.loading = true;
+    this.cdr.detectChanges();
 
-    try {
-      const response: any = await this.http.post(
-        `${this.API_BASE_URL}/login/`,
-        this.loginForm.value
-      ).toPromise();
+    this.http.post(`${this.API_BASE_URL}/login/`, this.loginForm.value)
+      .pipe(
+        timeout(10000),
+        catchError((error) => {
+          console.error('Login error:', error);
+          throw error;
+        }),
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (response: any) => {
+          console.log(response);
+          
+          const customerLite = {
+            id: response.customer.id,
+            name: response.customer.name
+          };
 
-      console.log(response);
-      
-      const customerLite = {
-        id: response.customer.id,
-        name: response.customer.name
-      };
+          if (response.access) {
+            localStorage.setItem('access', response.access);
+            localStorage.setItem('refresh', response.refresh);
+            localStorage.setItem('customer', JSON.stringify(customerLite));
 
-      if (response.access) {
-        localStorage.setItem('access', response.access);
-        localStorage.setItem('refresh', response.refresh);
-        localStorage.setItem('customer', JSON.stringify(customerLite));
+            this.showAlert('Login successful! Redirecting...', 'success');
 
-        this.showAlert('Login successful! Redirecting...', 'success');
-
-        setTimeout(() => {
-          this.router.navigate(['/dashboard']);
-        }, 300);
-      } else {
-        this.showAlert(response.message || 'Login failed. Please try again.', 'error');
-      }
-    } catch (error: any) {
-      console.error('Login error:', error);
-      this.showAlert('Network error. Please check your connection.', 'error');
-    } finally {
-      this.loading = false;
-    }
+            setTimeout(() => {
+              this.router.navigate(['/dashboard']);
+            }, 300);
+          } else {
+            this.showAlert(response.message || 'Login failed. Please try again.', 'error');
+          }
+        },
+        error: (error: any) => {
+          console.error('Login error:', error);
+          if (error.status === 0) {
+            this.showAlert('Cannot connect to server. Please check your connection.', 'error');
+          } else {
+            this.showAlert('Login failed. Please check your credentials.', 'error');
+          }
+        }
+      });
   }
 
   /**
@@ -223,50 +242,63 @@ export class Login implements OnInit, OnDestroy {
     }
 
     this.loading = true;
+    this.cdr.detectChanges();
 
-    try {
-      const response: any = await this.http.post(
-        `${this.API_BASE_URL}/`,
-        this.registerForm.value
-      ).toPromise();
+    this.http.post(`${this.API_BASE_URL}/`, this.registerForm.value)
+      .pipe(
+        timeout(10000),
+        catchError((error) => {
+          console.error('Registration error:', error);
+          throw error;
+        }),
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (response: any) => {
+          console.log('Registration response:', response);
 
-      console.log('Registration response:', response);
+          // Check different possible success indicators
+          if (response.access || response.token || response.id || response.email || response.customer_id) {
+            // Save whatever tokens/data backend sends
+            if (response.access) {
+              localStorage.setItem('access', response.access);
+              localStorage.setItem('refresh', response.refresh);
+            }
+            if (response.token) {
+              localStorage.setItem('token', response.token);
+            }
+            if (response.reset_token) {
+              localStorage.setItem('reset_token', response.reset_token);
+            }
 
-      // Check different possible success indicators
-      if (response.access || response.token || response.id || response.email || response.customer_id) {
-        // Save whatever tokens/data backend sends
-        if (response.access) {
-          localStorage.setItem('access', response.access);
-          localStorage.setItem('refresh', response.refresh);
+            // Save user data
+            localStorage.setItem('customer', JSON.stringify(response));
+
+            this.showAlert('Registration successful! Redirecting...', 'success');
+
+            setTimeout(() => {
+              this.router.navigate(['/dashboard']);
+            }, 1500);
+          } else if (response.error) {
+            this.showAlert(response.error, 'error');
+          } else if (response.message) {
+            this.showAlert(response.message, 'error');
+          } else {
+            this.showAlert('Registration failed. Please try again.', 'error');
+          }
+        },
+        error: (error: any) => {
+          console.error('Registration error:', error);
+          if (error.status === 0) {
+            this.showAlert('Cannot connect to server. Please check your connection.', 'error');
+          } else {
+            this.showAlert('Registration failed. Please try again.', 'error');
+          }
         }
-        if (response.token) {
-          localStorage.setItem('token', response.token);
-        }
-        if (response.reset_token) {
-          localStorage.setItem('reset_token', response.reset_token);
-        }
-
-        // Save user data
-        localStorage.setItem('customer', JSON.stringify(response));
-
-        this.showAlert('Registration successful! Redirecting...', 'success');
-
-        setTimeout(() => {
-          this.router.navigate(['/dashboard']);
-        }, 1500);
-      } else if (response.error) {
-        this.showAlert(response.error, 'error');
-      } else if (response.message) {
-        this.showAlert(response.message, 'error');
-      } else {
-        this.showAlert('Registration failed. Please try again.', 'error');
-      }
-    } catch (error: any) {
-      console.error('Registration error:', error);
-      this.showAlert('Network error. Please check your connection.', 'error');
-    } finally {
-      this.loading = false;
-    }
+      });
   }
 
   /**
@@ -280,21 +312,38 @@ export class Login implements OnInit, OnDestroy {
 
     this.loading = true;
     this.forgotEmail = this.forgotForm.value.email;
+    this.cdr.detectChanges();
 
-    try {
-      const response: any = await this.http.post(
-        `${this.API_BASE_URL}/forgot-password/`,
-        { email: this.forgotEmail }
-      ).toPromise();
-
-      this.showAlert('OTP sent to your Telegram!', 'success');
-      this.currentForm = 'otp';
-    } catch (error: any) {
-      console.error('Forgot password error:', error);
-      this.showAlert('Failed to send OTP. Please try again.', 'error');
-    } finally {
-      this.loading = false;
-    }
+    this.http.post(`${this.API_BASE_URL}/forgot-password/`, { email: this.forgotEmail })
+      .pipe(
+        timeout(10000),
+        catchError((error) => {
+          console.error('Forgot password error:', error);
+          throw error;
+        }),
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (response: any) => {
+          console.log('Forgot password response:', response);
+          this.showAlert('OTP sent to your Telegram!', 'success');
+          this.currentForm = 'otp';
+          this.cdr.detectChanges();
+        },
+        error: (error: any) => {
+          console.error('Forgot password error:', error);
+          if (error.status === 0) {
+            this.showAlert('Cannot connect to server. Please check your connection.', 'error');
+          } else if (error.status === 404) {
+            this.showAlert('Email not found. Please check and try again.', 'error');
+          } else {
+            this.showAlert('Failed to send OTP. Please try again.', 'error');
+          }
+        }
+      });
   }
 
   /**
@@ -307,31 +356,49 @@ export class Login implements OnInit, OnDestroy {
     }
 
     this.loading = true;
+    this.cdr.detectChanges();
 
-    try {
-      const response: any = await this.http.post(
-        `${this.API_BASE_URL}/verify-otp/`,
-        {
-          email: this.forgotEmail,
-          otp: this.otpForm.value.otp
+    this.http.post(`${this.API_BASE_URL}/verify-otp/`, {
+      email: this.forgotEmail,
+      otp: this.otpForm.value.otp
+    })
+      .pipe(
+        timeout(10000),
+        catchError((error) => {
+          console.error('OTP verification error:', error);
+          throw error;
+        }),
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (response: any) => {
+          console.log('OTP verification response:', response);
+          
+          if (response.reset_token) {
+            // Store the reset token
+            this.resetToken = response.reset_token;
+            this.showAlert('OTP verified! Now set your new password.', 'success');
+            // Move to reset password form
+            this.currentForm = 'resetPassword';
+            this.cdr.detectChanges();
+          } else {
+            this.showAlert(response.message || 'Invalid OTP. Please try again.', 'error');
+          }
+        },
+        error: (error: any) => {
+          console.error('OTP verification error:', error);
+          if (error.status === 0) {
+            this.showAlert('Cannot connect to server. Please check your connection.', 'error');
+          } else if (error.status === 400) {
+            this.showAlert('Invalid OTP. Please try again.', 'error');
+          } else {
+            this.showAlert('OTP verification failed. Please try again.', 'error');
+          }
         }
-      ).toPromise();
-
-      if (response.reset_token) {
-        // Store the reset token
-        this.resetToken = response.reset_token;
-        this.showAlert('OTP verified! Now set your new password.', 'success');
-        // Move to reset password form
-        this.currentForm = 'resetPassword';
-      } else {
-        this.showAlert(response.message || 'Invalid OTP. Please try again.', 'error');
-      }
-    } catch (error: any) {
-      console.error('OTP verification error:', error);
-      this.showAlert('Invalid OTP or network error.', 'error');
-    } finally {
-      this.loading = false;
-    }
+      });
   }
 
   /**
@@ -344,35 +411,52 @@ export class Login implements OnInit, OnDestroy {
     }
 
     this.loading = true;
+    this.cdr.detectChanges();
 
-    try {
-      const response: any = await this.http.post(
-        `${this.API_BASE_URL}/reset-password/`,
-        {
-          email: this.forgotEmail,
-          reset_token: this.resetToken,
-          new_password: this.resetPasswordForm.value.new_password
+    this.http.post(`${this.API_BASE_URL}/reset-password/`, {
+      email: this.forgotEmail,
+      reset_token: this.resetToken,
+      new_password: this.resetPasswordForm.value.new_password
+    })
+      .pipe(
+        timeout(10000),
+        catchError((error) => {
+          console.error('Reset password error:', error);
+          throw error;
+        }),
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (response: any) => {
+          console.log('Reset password response:', response);
+          this.showAlert('Password reset successful! Please login with your new password.', 'success');
+
+          // Clear all form data
+          this.otpForm.reset();
+          this.resetPasswordForm.reset();
+          this.forgotForm.reset();
+          this.resetToken = '';
+          this.forgotEmail = '';
+
+          // Redirect to login after 2 seconds
+          setTimeout(() => {
+            this.currentForm = 'login';
+            this.cdr.detectChanges();
+          }, 2000);
+        },
+        error: (error: any) => {
+          console.error('Reset password error:', error);
+          if (error.status === 0) {
+            this.showAlert('Cannot connect to server. Please check your connection.', 'error');
+          } else if (error.status === 400) {
+            this.showAlert('Invalid reset token or password. Please try again.', 'error');
+          } else {
+            this.showAlert('Failed to reset password. Please try again.', 'error');
+          }
         }
-      ).toPromise();
-
-      this.showAlert('Password reset successful! Please login with your new password.', 'success');
-
-      // Clear all form data
-      this.otpForm.reset();
-      this.resetPasswordForm.reset();
-      this.forgotForm.reset();
-      this.resetToken = '';
-      this.forgotEmail = '';
-
-      // Redirect to login after 2 seconds
-      setTimeout(() => {
-        this.currentForm = 'login';
-      }, 2000);
-    } catch (error: any) {
-      console.error('Reset password error:', error);
-      this.showAlert('Failed to reset password. Please try again.', 'error');
-    } finally {
-      this.loading = false;
-    }
+      });
   }
 }
