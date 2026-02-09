@@ -1,0 +1,47 @@
+<div class="slider-container"
+     (mouseenter)="onMouseEnter()"
+     (mouseleave)="onMouseLeave()">
+  
+  <!-- Slider Wrapper -->
+  <div class="slider-wrapper">
+    <div class="slider-track" 
+         #sliderTrack
+         [style.transform]="getTransformValue()"
+         [style.transition]="'transform ' + getTransitionDuration() + ' ease-in-out'">
+      <ng-content></ng-content>
+    </div>
+  </div>
+  
+  <!-- Navigation Controls -->
+  <div class="slider-controls" *ngIf="showControls && totalSlides > 1">
+    <!-- Previous Button -->
+    <button class="slider-btn slider-btn-prev" 
+            (click)="prev()"
+            [disabled]="isTransitioning"
+            aria-label="Previous slide">
+      <i class="fas fa-chevron-left"></i>
+      <span class="btn-text">Previous</span>
+    </button>
+    
+    <!-- Dots Indicator -->
+    <div class="slider-dots" *ngIf="showDots">
+      <span *ngFor="let slide of slides; let i = index"
+            class="dot"
+            [class.active]="i === currentIndex"
+            (click)="goTo(i)"
+            [attr.aria-label]="'Go to slide ' + (i + 1)"
+            role="button"
+            tabindex="0">
+      </span>
+    </div>
+    
+    <!-- Next Button -->
+    <button class="slider-btn slider-btn-next" 
+            (click)="next()"
+            [disabled]="isTransitioning"
+            aria-label="Next slide">
+      <span class="btn-text">Next</span>
+      <i class="fas fa-chevron-right"></i>
+    </button>
+  </div>
+</div>

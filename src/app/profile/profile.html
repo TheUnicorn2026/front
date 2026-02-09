@@ -1,0 +1,93 @@
+<div class="page-center">
+  <!-- Alert Message -->
+  <div class="message" [ngClass]="alert.type" *ngIf="alert.show">
+    {{alert.message}}
+  </div>
+  
+  <div class="profile-container">
+    <!-- Header with Navigation -->
+    <div class="profile-header">
+      <div style="display: flex; align-items: center; color: black; gap: 15px;">
+        <button (click)="goToDashboard()" class="back-btn" title="Back to Dashboard">
+          <h1>&lAarr;</h1>
+        </button>
+        <div>
+          <h1>Customer Profile</h1>
+          <p>Manage your personal information</p>
+        </div>
+      </div>
+      <button (click)="logout()" class="logout-btn">
+        <i class="fas fa-sign-out-alt"></i> Logout
+      </button>
+    </div>
+    
+    <div class="profile-content">
+      <!-- Profile Image Section - Self-Contained Component -->
+      <div class="profile-image-section">
+        <app-profile-photo
+        [size]="'large'"
+        [showCameraIcon]="true"
+        [editable]="true"
+        [borderColor]="'#2dd4bf'"
+        [placeholderIcon]="'👤'"
+        [autoFetch]="true"
+        [customerId]="customer.id"
+        [enableUpload]="true"
+        [maxFileSizeMB]="5"
+        [acceptedFormats]="'image/*'"
+        (uploadSuccess)="onUploadSuccess($event)"
+        (uploadError)="onUploadError($event)"
+        (imageLoaded)="onImageLoaded($event)">
+      </app-profile-photo>
+    </div>
+    
+    <!-- Upload Instructions -->
+    <div class="upload-instructions">
+      <p>
+        <i class="fas fa-info-circle"></i>
+        Click the camera icon to update your profile picture (JPG/PNG - Max 5MB)
+      </p>
+    </div>
+    
+    <!-- Profile Information -->
+    <div class="profile-info">
+      <div class="info-row">
+        <div class="info-label">
+          <i class="fas fa-id-card"></i> Customer ID
+        </div>
+        <div class="info-value">{{customer.id}}</div>
+      </div>
+      
+      <div class="info-row">
+        <div class="info-label">
+          <i class="fas fa-user"></i> Name
+        </div>
+        <div class="info-value">{{customer.name}}</div>
+      </div>
+      
+      <div class="info-row">
+        <div class="info-label">
+          <i class="fas fa-envelope"></i> Email
+        </div>
+        <div class="info-value">{{customer.email}}</div>
+      </div>
+      
+      <div class="info-row">
+        <div class="info-label">
+          <i class="fas fa-phone"></i> Phone
+        </div>
+        <div class="info-value">{{customer.phone}}</div>
+      </div>
+      
+      <div class="info-row">
+        <div class="info-label">
+          <i class="fas fa-shield-alt"></i> Account Type
+        </div>
+        <div class="info-value">
+          <span class="badge">{{customer.type}}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>

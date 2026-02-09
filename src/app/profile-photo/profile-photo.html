@@ -1,0 +1,47 @@
+<div class="profile-photo-wrapper" [ngClass]="sizeClass" (click)="onPhotoClick()">
+  <!-- Loading Overlay -->
+  <div *ngIf="loading" class="loading-overlay">
+    <div class="spinner"></div>
+  </div>
+  
+  <div class="image-container" [style.border-color]="borderColor">
+    <!-- Profile Image -->
+    <img 
+      *ngIf="!showPlaceholder && profileImageSrc" 
+      [src]="profileImageSrc" 
+      class="profile-image" 
+      alt="Profile Photo">
+    
+    <!-- Placeholder -->
+    <div *ngIf="showPlaceholder" class="image-placeholder">
+      <span>{{ placeholderIcon }}</span>
+    </div>
+    
+    <!-- Upload Progress Indicator -->
+    <div *ngIf="uploading" class="upload-indicator">
+      <i class="fas fa-spinner fa-spin"></i>
+    </div>
+    
+    <!-- Camera Icon -->
+    <div 
+      *ngIf="editable && showCameraIcon" 
+      class="camera-icon" 
+      [class.uploading]="uploading"
+      (click)="onCameraClick($event)"
+      title="Change profile picture">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+        <path d="M12 15.2c-2.2 0-4-1.8-4-4s1.8-4 4-4 4 1.8 4 4-1.8 4-4 4zm0-6.4c-1.3 0-2.4 1.1-2.4 2.4s1.1 2.4 2.4 2.4 2.4-1.1 2.4-2.4-1.1-2.4-2.4-2.4z"/>
+        <path d="M20 5h-3.2l-1.6-2.1c-.3-.4-.8-.6-1.3-.6h-4c-.5 0-1 .2-1.3.6L7 5H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 13H4V7h3.8l1.6-2h5.2l1.6 2H20v11z"/>
+      </svg>
+    </div>
+  </div>
+  
+  <!-- Hidden File Input (only if enableUpload is true) -->
+  <input 
+    *ngIf="enableUpload"
+    type="file" 
+    id="profile-photo-file-input" 
+    [accept]="acceptedFormats" 
+    (change)="onFileSelected($event)"
+    style="display: none;">
+</div>

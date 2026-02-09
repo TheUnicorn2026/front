@@ -1,0 +1,582 @@
+<!-- Alert Box -->
+<div class="alert-box alert-{{alert.type}}" *ngIf="alert.show">
+  {{alert.message}}
+</div>
+
+<!-- Main Content -->
+<div class="main-content">
+  <div class="header">
+    <div class="greeting">
+      <h1>Hello {{customerName}}</h1>
+        <app-profile-photo
+          [size]="'small'"
+          [showCameraIcon]="false"
+          [editable]="true"
+          [borderColor]="'#2dd4bf'"
+          [autoFetch]="true"
+          [customerId]="customerId"
+          (photoClick)="goToProfile()">
+        </app-profile-photo>
+    </div>
+    <div class="header-actions">
+      <div class="nav-links">
+        <a routerLink="/insight">Insight</a>
+        <a routerLink="/suggestions">Suggestions</a>
+        <!-- Profile Link (With Icon and Name) -->
+        <div class="profile-link" routerLink="/profile"> 
+          <app-profile-photo
+          [size]="'verysmall'"
+          [showCameraIcon]="false"
+          [editable]="true"
+          [borderColor]="'#2dd4bf'"
+          [autoFetch]="true"
+          [customerId]="customerId">
+          </app-profile-photo>
+          <h3>Profile</h3>
+        </div>
+        <!-- Logout Link -->
+        <a href="#logout" (click)="customer_logout()">Logout</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Top Section -->
+    <div class="top-section">
+      <!-- Total Balance -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Total Balance</span>
+        </div>
+
+        <!-- Dynamic Balance Amount -->
+        <div class="balance-amount">₹{{formatCurrency(stats.total)}}</div>
+        <div class="balance-label">All Accounts</div>
+
+        <!-- Account Summary Card -->
+        <app-card-slider>
+          <!-- 🔥 Account summary CARD -->
+          <div class="credit-card">
+          <div class="card-type">Account Summary</div>
+          <div class="card-name">{{customerName}}'s Account</div>
+
+          <!-- Transaction Stats -->
+          <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+            <div>
+              <div style="font-size: 11px; opacity: 0.8;">Total Deposits</div>
+              <div style="font-size: 16px; font-weight: 600;">₹{{formatCurrency(stats.deposit)}}</div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 11px; opacity: 0.8;">Total Expenses</div>
+              <div style="font-size: 16px; font-weight: 600;">₹{{formatCurrency(stats.expense)}}</div>
+            </div>
+          </div>
+
+          <div class="card-bottom">
+            <div class="card-balance"></div>
+            <div class="card-logo">
+              <div class="circle red"></div>
+              <div class="circle orange"></div>
+            </div>
+          </div>
+          </div>
+
+          <!-- 🔥 NEW Transaction Count CARD -->
+          <div class="credit-card">
+            <div class="card-type">Transaction Summary</div>
+            <div class="card-name">Transaction Count</div>
+
+            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+              <div>
+                <div style="font-size: 11px; opacity: 0.8;">Deposits</div>
+                <div style="font-size: 16px; font-weight: 600;">
+                  {{ depositTransactionCount }}
+                </div>
+              </div>
+
+              <div style="text-align: center;">
+                <div style="font-size: 11px; opacity: 0.8;">Total</div>
+                <div style="font-size: 18px; font-weight: 700;">
+                  {{ totalTransactionCount }}
+                </div>
+              </div>
+
+              <div style="text-align: right;">
+                <div style="font-size: 11px; opacity: 0.8;">Expenses</div>
+                <div style="font-size: 16px; font-weight: 600;">
+                   {{ expenseTransactionCount }}
+                </div>
+              </div>
+            </div>
+
+            <div class="card-bottom">
+              <div class="card-balance"></div>
+              <div class="card-logo">
+                <div class="circle red"></div>
+                <div class="circle orange"></div>
+              </div>
+            </div>
+          </div>
+        </app-card-slider>
+      </div>
+
+      <!-- Goals / Financial Health -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Financial Health</span>
+          <span style="color: #a0aec0; font-size: 13px;">Current Status</span>
+        </div>
+
+        <!-- Show Net Balance (after expenses) -->
+        <div class="goal-amount">
+          ₹{{stats.total | number:'1.2-2'}}
+          <i class="fas fa-info-circle" style="font-size: 14px; color: #a0aec0; cursor: pointer;"
+            title="Net balance after expenses"></i>
+        </div>
+
+        <!-- Dynamic Progress Ring -->
+        <div class="progress-ring">
+          <svg width="120" height="120">
+            <!-- Background circle -->
+            <circle class="progress-ring-circle" cx="60" cy="60" r="45"></circle>
+            <!-- Progress circle - changes based on expenses -->
+            <circle class="progress-ring-progress" cx="60" cy="60" r="45"
+              [style.stroke-dashoffset]="getStrokeDashoffset()"
+              [class.expense-warning]="getProgressPercentage() < 30"
+              [class.expense-danger]="getProgressPercentage() < 10"></circle>
+          </svg>
+          <!-- Show percentage remaining -->
+          <div class="progress-text">
+            {{getProgressPercentage().toFixed(0)}}%
+          </div>
+        </div>
+
+        <div class="goal-footer">
+          <span *ngIf="getProgressPercentage() >= 70" style="color: #10b981;">
+            <i class="fas fa-check-circle"></i> Healthy Balance
+          </span>
+          <span *ngIf="getProgressPercentage() >= 30 && getProgressPercentage() < 70" style="color: #f59e0b;">
+            <i class="fas fa-exclamation-triangle"></i> Moderate Spending
+          </span>
+          <span *ngIf="getProgressPercentage() < 30" style="color: #ef4444;">
+            <i class="fas fa-exclamation-circle"></i> High Expenses
+          </span>
+        </div>
+
+        <!-- Goal Info with Real Data -->
+        <div class="goal-info">
+          <div class="goal-metric">
+            <div class="goal-metric-value">
+              <i class="fas fa-arrow-down" style="color: #10b981;"></i>
+              ₹{{stats.deposit | number:'1.2-2'}}
+            </div>
+            <div class="goal-metric-label">Total Income</div>
+          </div>
+          <div class="goal-metric">
+            <div class="goal-metric-value">
+              <i class="fas fa-arrow-up" style="color: #ef4444;"></i>
+              ₹{{stats.expense | number:'1.2-2'}}
+            </div>
+            <div class="goal-metric-label">Total Spent</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Goals Section -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Set goals</span>
+          <span class="view-all" (click)="goToGoals()" style="cursor: pointer;">
+            View All <i class="fas fa-chevron-right"></i>
+          </span>
+        </div>
+
+        <!-- Loading State for Goals -->
+        <div *ngIf="goalsLoading" style="text-align: center; padding: 40px 20px;">
+          <i class="fas fa-spinner fa-spin" style="font-size: 32px; color: #2dd4bf;"></i>
+          <p style="margin-top: 10px; color: #a0aec0; font-size: 14px;">Loading goals...</p>
+        </div>
+
+        <!-- No Goals State -->
+        <div *ngIf="!goalsLoading && goals.length === 0" class="no-goals-state">
+          <i class="fas fa-bullseye" style="font-size: 48px; color: #e2e8f0; margin-bottom: 15px;"></i>
+          <p style="font-weight: 600; margin-bottom: 5px; color: #1a202c;">No goals yet</p>
+          <p style="font-size: 13px; color: #a0aec0;">Click "View All" to set your financial goals!</p>
+        </div>
+
+        <!-- Goals Slider - Same pattern as Account Summary Card -->
+        <app-card-slider *ngIf="!goalsLoading && goals.length > 0" [autoSlide]="true" [interval]="4000">
+          <!-- Goal Cards -->
+          <div class="credit-card goal-card" *ngFor="let goal of goals">
+            <!-- Goal Icon & Category -->
+            <div class="goal-card-header">
+              <div class="goal-icon-badge" 
+                   [style.background]="getGoalCategoryColor(goal.category).bg">
+                <i class="fas" 
+                   [ngClass]="getGoalCategoryIcon(goal.category)" 
+                   [style.color]="getGoalCategoryColor(goal.category).icon">
+                </i>
+              </div>
+              <div class="goal-category-label" style="text-transform: capitalize;">
+                {{ goal.category }}
+              </div>
+            </div>
+
+            <!-- Goal Name -->
+            <div class="goal-card-title">{{ goal.name }}</div>
+
+            <!-- Progress Bar -->
+            <div class="goal-progress-section">
+              <div class="goal-progress-bar">
+                <div class="goal-progress-fill" 
+                     [style.width.%]="getGoalProgress(goal)"
+                     [style.background]="getGoalProgressColor(goal)">
+                </div>
+              </div>
+              <span class="goal-progress-text" 
+                    [style.color]="getGoalProgressColor(goal)">
+                {{ getGoalProgress(goal) }}% Complete
+              </span>
+            </div>
+
+            <!-- Amount Details -->
+            <div class="goal-amounts-section">
+              <div class="goal-amount-item">
+                <span class="goal-amount-label">Current</span>
+                <span class="goal-amount-value">₹{{ goal.currentAmount | number:'1.0-0' }}</span>
+              </div>
+              <div class="goal-amount-divider"></div>
+              <div class="goal-amount-item">
+                <span class="goal-amount-label">Target</span>
+                <span class="goal-amount-value">₹{{ goal.targetAmount | number:'1.0-0' }}</span>
+              </div>
+            </div>
+
+            <!-- Footer with Deadline -->
+            <div class="goal-card-footer">
+              <div class="goal-deadline" *ngIf="goal.targetDate">
+                <i class="fas fa-calendar-alt"></i>
+                <span>{{ getGoalDaysRemaining(goal.targetDate) }}</span>
+              </div>
+              <div class="goal-deadline" *ngIf="!goal.targetDate">
+                <i class="fas fa-infinity"></i>
+                <span>No deadline</span>
+              </div>
+              
+              <!-- Completion Badge -->
+              <div class="goal-completed-badge" *ngIf="getGoalProgress(goal) >= 100">
+                <i class="fas fa-trophy"></i> Achieved!
+              </div>
+            </div>
+          </div>
+        </app-card-slider>
+      </div>
+    </div>
+
+    <!-- Financial Summary -->
+    <div class="financial-summary">
+      <div class="summary-card total">
+        <div class="summary-icon">
+          <i class="fas fa-wallet"></i>
+        </div>
+        <div class="summary-info">
+          <div class="summary-label">Total Balance</div>
+          <div class="summary-amount" [ngClass]="stats.total >= 0 ? 'positive' : 'negative'">
+            ₹{{formatCurrency(stats.total)}}
+          </div>
+          <div class="summary-change" *ngIf="stats.total >= 0" style="color: #10b981;">
+            <i class="fas fa-arrow-up"></i> Healthy Balance
+          </div>
+          <div class="summary-change" *ngIf="stats.total < 0" style="color: #ef4444;">
+            <i class="fas fa-arrow-down"></i> Deficit
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-card deposits">
+        <div class="summary-icon" style="background: #d1fae5;">
+          <i class="fas fa-arrow-down" style="color: #10b981;"></i>
+        </div>
+        <div class="summary-info">
+          <div class="summary-label">Total Deposits</div>
+          <div class="summary-amount positive">₹{{formatCurrency(stats.deposit)}}</div>
+          <div class="summary-change" style="color: #64748b;">
+            Money In
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-card expenses">
+        <div class="summary-icon" style="background: #fee2e2;">
+          <i class="fas fa-arrow-up" style="color: #ef4444;"></i>
+        </div>
+        <div class="summary-info">
+          <div class="summary-label">Total Expenses</div>
+          <div class="summary-amount negative">₹{{formatCurrency(stats.expense)}}</div>
+          <div class="summary-change" style="color: #64748b;">
+            Money Out
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-card transactions">
+        <div class="summary-icon" style="background: #dbeafe;">
+          <i class="fas fa-exchange-alt" style="color: #2dd4bf;"></i>
+        </div>
+        <div class="summary-info">
+          <div class="summary-label">Transactions</div>
+          <div class="summary-amount" style="color: #2dd4bf;">{{transactions.length}}</div>
+          <div class="summary-change" style="color: #64748b;">
+            Total Count
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Middle Section -->
+    <div class="middle-section">
+      <!-- Recent Transactions -->
+      <div class="card-header">
+        <span class="card-title">Recent Transaction</span>
+
+        <div style="display:flex; gap:10px;">
+          <!-- Add Transaction -->
+          <button class="add-transaction-btn"
+                  (click)="toggleAddForm()"
+                  [disabled]="loading && transactions.length>0">
+            <i class="fas" [ngClass]="showAddForm ? 'fa-times' : 'fa-plus'"></i>
+            <span *ngIf="!showAddForm">Add Transaction</span>
+            <span *ngIf="showAddForm">Cancel</span>
+          </button>
+
+          <!-- 🔥 Import CSV Button -->
+          <button class="add-transaction-btn secondary"
+                  (click)="toggleImportForm()"
+                  [disabled]="loading">
+            <i class="fas" [ngClass]="showImportForm ? 'fa-times' : 'fa-file-upload'"></i>
+            <span *ngIf="!showImportForm">Import Transactions File</span>
+            <span *ngIf="showImportForm">Cancel</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Transaction Forms Wrapper -->
+      <div class="transaction-forms-wrapper">
+        <!-- Add Transaction Form -->
+        <div class="transaction-form" *ngIf="showAddForm">
+          <h3 style="margin-bottom: 20px; color: #1a202c;">New Transaction</h3>
+
+          <div class="form-group">
+            <label>Transaction Type *</label>
+            <select [(ngModel)]="newTransaction.transactionType" [disabled]="loading" (change)="onTransactionTypeChange()">
+              <option value="credit">Credit (Money In / Deposit)</option>
+              <option value="debit">Debit (Money Out / Expense)</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Amount (₹) *</label>
+              <input type="number" [(ngModel)]="newTransaction.amount" placeholder="0.00" step="0.01" min="0"
+                [disabled]="loading">
+            </div>
+
+            <div class="form-group" *ngIf="newTransaction.transactionType === 'credit'">
+              <label>Deposit Type</label>
+              <select [(ngModel)]="newTransaction.deposite_type" [disabled]="loading">
+                <option value="salary">Salary</option>
+                <option value="bonus">Bonus</option>
+                <option value="investment">Investment</option>
+                <option value="freelance">Freelance</option>
+                <option value="gift">Gift</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            <div class="form-group" *ngIf="newTransaction.transactionType === 'debit'">
+              <label>Expense Type</label>
+              <select [(ngModel)]="newTransaction.expense_type" [disabled]="loading">
+                <option value="food">Food</option>
+                <option value="transport">Transport</option>
+                <option value="shopping">Shopping</option>
+                <option value="bills">Bills</option>
+                <option value="entertainment">Entertainment</option>
+                <option value="health">Health</option>
+                <option value="education">Education</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Description *</label>
+            <textarea [(ngModel)]="newTransaction.description" placeholder="e.g., Monthly salary, Grocery shopping, etc."
+              rows="2" [disabled]="loading"></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-secondary" (click)="toggleAddForm()" [disabled]="loading">
+              Cancel
+            </button>
+            <button class="btn btn-primary" (click)="addTransaction()" [disabled]="loading">
+              <span *ngIf="!loading">Add Transaction</span>
+              <span *ngIf="loading">
+                <span class="loading-spinner"></span> Adding...
+              </span>
+            </button>
+          </div>
+        </div>
+        <!-- Import Transaction CSV Form -->
+        <div class="transaction-form" *ngIf="showImportForm">
+          <h3 style="margin-bottom: 20px; color: #1a202c;">
+            Import Transactions (CSV)
+          </h3>
+
+          <div class="form-group">
+            <label>Select CSV File *</label>
+            <input type="file"
+                  accept=".csv"
+                  (change)="onFileSelected($event)"
+                  [disabled]="loading">
+            <small style="color:#64748b;">
+              Only .csv files supported
+            </small>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-secondary"
+                    (click)="toggleImportForm()"
+                    [disabled]="loading">
+              Cancel
+            </button>
+
+            <button class="btn btn-primary"
+                    (click)="uploadCSV()"
+                    [disabled]="!selectedFile || loading">
+              <span *ngIf="!loading">Upload CSV</span>
+              <span *ngIf="loading">
+                <span class="loading-spinner"></span> Uploading...
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transactions Section Wrapper -->
+      <div class="transactions-section">
+
+        <!-- Tabs -->
+        <div class="transaction-tabs">
+          <div class="tab active">All</div>
+          <div class="tab">Deposits</div>
+          <div class="tab">Expenses</div>
+        </div>
+
+        <!-- Loading State -->
+        <div *ngIf="loading && transactions.length === 0"
+            class="transactions-state loading-state">
+          <i class="fas fa-spinner fa-spin"></i>
+          <p>Loading transactions...</p>
+        </div>
+
+        <!-- No Transactions State -->
+        <div *ngIf="!loading && transactions.length === 0"
+            class="transactions-state empty-state">
+          <i class="fas fa-receipt"></i>
+          <p class="title">No transactions yet</p>
+          <p class="subtitle">Click "Add Transaction" to create your first transaction!</p>
+        </div>
+
+        <!-- Transactions Table -->
+        <div class="transactions-table-wrapper" *ngIf="transactions.length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th>Transaction ID</th>
+                <th>Description</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let transaction of transactions">
+                <td>{{ transaction.transaction_id }}</td>
+                <td>{{ transaction.description }}</td>
+                <td>
+                  <span class="type-indicator"
+                        [ngClass]="transaction.type === 'Credit' ? 'type-credit' : 'type-debit'">
+                    {{ transaction.type }}
+                  </span>
+                </td>
+                <td style="text-transform: capitalize;">
+                  {{ transaction.type === 'Credit'
+                      ? transaction.deposite_type
+                      : transaction.expense_type }}
+                </td>
+                <td [ngClass]="transaction.type === 'Credit' ? 'amount-credit' : 'amount-debit'">
+                  {{ transaction.type === 'Credit' ? '+' : '-' }}₹{{ transaction.amount | number:'1.2-2' }}
+                </td>
+                <td>{{ transaction.time }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Bottom Section - Expenses Breakdown -->
+    <div class="bottom-section">
+      <div class="card-header">
+        <span class="card-title">Expenses Breakdown</span>
+        <span style="color: #a0aec0; font-size: 13px;">
+          Total: ₹{{stats.expense | number:'1.2-2'}}
+        </span>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading" style="text-align: center; padding: 40px;">
+        <i class="fas fa-spinner fa-spin" style="font-size: 32px; color: #2dd4bf;"></i>
+        <p style="margin-top: 10px; color: #a0aec0;">Loading expenses...</p>
+      </div>
+
+      <!-- No Expenses State -->
+      <div *ngIf="!loading && expenseBreakdown.length === 0" style="text-align: center; padding: 40px;">
+        <i class="fas fa-smile" style="font-size: 48px; color: #10b981; margin-bottom: 15px;"></i>
+        <p style="font-weight: 600; color: #10b981;">No expenses yet!</p>
+        <p style="font-size: 14px; color: #a0aec0; margin-top: 5px;">Start tracking your spending</p>
+      </div>
+
+      <!-- Expense Cards Grid -->
+      <div class="expenses-grid" *ngIf="!loading && expenseBreakdown.length > 0">
+        <div class="expense-card" *ngFor="let expense of expenseBreakdown">
+          <div class="expense-header">
+            <div class="expense-icon">
+              <i class="fas {{getCategoryIcon(expense.category)}}" style="color: #a0aec0;"></i>
+            </div>
+            <div class="expense-arrow">
+              <i class="fas fa-arrow-right"></i>
+            </div>
+          </div>
+          <div class="expense-category" style="text-transform: capitalize;">
+            {{expense.category}}
+          </div>
+          <div class="expense-amount">₹{{expense.amount | number:'1.2-2'}}</div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 5px;">
+            <div class="expense-change" [ngClass]="expense.change.direction">
+              <span>{{expense.percentage}}%</span>
+              <i class="fas"
+                [ngClass]="expense.change.direction === 'increase' ? 'fa-arrow-up' : 'fa-arrow-down'"></i>
+            </div>
+            <div style="font-size: 11px; color: #a0aec0;">
+              {{expense.count}} transaction{{expense.count > 1 ? 's' : ''}}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

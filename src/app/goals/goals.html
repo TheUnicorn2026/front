@@ -1,0 +1,369 @@
+<!-- goals.component.html -->
+<div class="goals-container">
+  <!-- Header Section -->
+  <div class="goals-header">
+    <div class="header-left">
+      <h2 class="goals-title">
+        <i class="fas fa-bullseye"></i>
+        <button (click)="goToDashboard()" class="back-btn" >
+          <h1>&lAarr;</h1>
+        </button>
+        Monthly Goals
+      </h2>
+      <p class="goals-subtitle">Track and achieve your financial goals</p>
+    </div>
+    <button 
+      class="add-goal-btn" 
+      (click)="toggleGoalForm()"
+      [disabled]="isLoading">
+      <i class="fas" [ngClass]="showGoalForm ? 'fa-times' : 'fa-plus'"></i>
+      <span *ngIf="!showGoalForm">Add Goal</span>
+      <span *ngIf="showGoalForm">Cancel</span>
+    </button>
+  </div>
+
+  <!-- Add Goal Form -->
+  <div class="goal-form-card" *ngIf="showGoalForm">
+    <h3 class="form-title">Create New Goal</h3>
+    
+    <form [formGroup]="goalForm" (ngSubmit)="createGoal()">
+      <!-- Goal Name -->
+      <div class="form-group">
+        <label for="goalName">
+          Goal Name <span class="required">*</span>
+        </label>
+        <input 
+          type="text" 
+          id="goalName"
+          formControlName="name"
+          placeholder="e.g., Emergency Fund, Vacation, New Laptop"
+          [class.error]="goalForm.get('name')?.invalid && goalForm.get('name')?.touched">
+        <span class="error-message" *ngIf="goalForm.get('name')?.invalid && goalForm.get('name')?.touched">
+          Goal name is required (min 3 characters)
+        </span>
+      </div>
+
+      <!-- Target Amount & Category Row -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="targetAmount">
+            Target Amount (₹) <span class="required">*</span>
+          </label>
+          <input 
+            type="number" 
+            id="targetAmount"
+            formControlName="targetAmount"
+            placeholder="0.00"
+            step="100"
+            min="1"
+            [class.error]="goalForm.get('targetAmount')?.invalid && goalForm.get('targetAmount')?.touched">
+          <span class="error-message" *ngIf="goalForm.get('targetAmount')?.invalid && goalForm.get('targetAmount')?.touched">
+            Target amount must be greater than 0
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label for="category">Category</label>
+          <select id="category" formControlName="category">
+            <option value="savings">💰 Savings</option>
+            <option value="investment">📈 Investment</option>
+            <option value="purchase">🛒 Purchase</option>
+            <option value="travel">✈️ Travel</option>
+            <option value="education">🎓 Education</option>
+            <option value="health">❤️ Health</option>
+            <option value="other">⭐ Other</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Target Date & Initial Amount Row -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="targetDate">Target Date</label>
+          <input 
+            type="date" 
+            id="targetDate"
+            formControlName="targetDate"
+            [min]="minDate">
+        </div>
+
+        <div class="form-group">
+          <label for="currentAmount">Initial Amount (₹)</label>
+          <input 
+            type="number" 
+            id="currentAmount"
+            formControlName="currentAmount"
+            placeholder="0.00"
+            step="100"
+            min="0">
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea 
+          id="description"
+          formControlName="description"
+          placeholder="Brief description of your goal..."
+          rows="3"></textarea>
+      </div>
+
+      <!-- Form Actions -->
+      <div class="form-actions">
+        <button 
+          type="button" 
+          class="btn btn-secondary" 
+          (click)="toggleGoalForm()"
+          [disabled]="isCreating">
+          Cancel
+        </button>
+        <button 
+          type="submit" 
+          class="btn btn-primary" 
+          [disabled]="goalForm.invalid || isCreating">
+          <span *ngIf="!isCreating">Create Goal</span>
+          <span *ngIf="isCreating">
+            <span class="loading-spinner"></span> Creating...
+          </span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading && goals.length === 0" class="loading-container">
+    <i class="fas fa-spinner fa-spin"></i>
+    <p>Loading goals...</p>
+  </div>
+
+  <!-- No Goals State -->
+  <div *ngIf="!isLoading && goals.length === 0" class="no-goals">
+    <i class="fas fa-bullseye"></i>
+    <h3>No goals set yet</h3>
+    <p>Click "Add Goal" to start tracking your financial goals!</p>
+  </div>
+
+  <!-- Goals Grid -->
+  <div class="goals-grid" *ngIf="goals.length > 0">
+    <div class="goal-card" *ngFor="let goal of goals">
+      <!-- Goal Icon -->
+      <div class="goal-icon-wrapper">
+        <div class="goal-icon" [style.background]="getCategoryColor(goal.category).bg">
+          <i class="fas" [ngClass]="getCategoryIcon(goal.category)" 
+             [style.color]="getCategoryColor(goal.category).icon"></i>
+        </div>
+      </div>
+
+      <!-- Goal Header -->
+      <div class="goal-header-row">
+        <h4 class="goal-name">{{ goal.name }}</h4>
+        <span class="goal-category-badge">{{ goal.category }}</span>
+      </div>
+
+      <!-- Progress Section -->
+      <div class="progress-section">
+        <!-- Progress Bar -->
+        <div class="progress-bar-container">
+          <div class="progress-bar">
+            <div 
+              class="progress-fill" 
+              [style.width.%]="getGoalProgress(goal)"
+              [style.background]="getProgressColor(goal)">
+            </div>
+          </div>
+          <span class="progress-percentage" [style.color]="getProgressColor(goal)">
+            {{ getGoalProgress(goal) }}%
+          </span>
+        </div>
+
+        <!-- Amount Info -->
+        <div class="amount-info">
+          <div class="current">
+            <span class="label">Current</span>
+            <span class="value">₹{{ goal.currentAmount | number:'1.0-0' }}</span>
+          </div>
+          <div class="target">
+            <span class="label">Target</span>
+            <span class="value">₹{{ goal.targetAmount | number:'1.0-0' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Goal Footer -->
+      <div class="goal-footer-section">
+        <!-- Deadline Info -->
+        <div class="deadline-info" *ngIf="goal.targetDate">
+          <i class="fas fa-calendar"></i>
+          <span>{{ getDaysRemaining(goal.targetDate) }}</span>
+        </div>
+        <div class="deadline-info" *ngIf="!goal.targetDate">
+          <i class="fas fa-infinity"></i>
+          <span>No deadline</span>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+          <button 
+            class="action-btn update" 
+            (click)="openUpdateModal(goal)"
+            title="Update Progress">
+            <i class="fas fa-plus-circle"></i>
+            <span class="btn-text">Update</span>
+          </button>
+          <button 
+            class="action-btn edit" 
+            (click)="editGoal(goal)"
+            title="Edit Goal">
+            <i class="fas fa-edit"></i>
+            <span class="btn-text">Edit</span>
+          </button>
+          <button 
+            class="action-btn delete" 
+            (click)="deleteGoal(goal.id)"
+            title="Delete Goal">
+            <i class="fas fa-trash"></i>
+            <span class="btn-text">Delete</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Completion Badge -->
+      <div class="completion-badge" *ngIf="getGoalProgress(goal) >= 100">
+        <i class="fas fa-trophy"></i> Completed!
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Stats -->
+  <div class="goals-summary" *ngIf="goals.length > 0">
+    <div class="summary-item">
+      <div class="summary-icon" style="background: #d1fae5;">
+        <i class="fas fa-bullseye" style="color: #10b981;"></i>
+      </div>
+      <div class="summary-info">
+        <span class="summary-value">{{ goals.length }}</span>
+        <span class="summary-label">Total Goals</span>
+      </div>
+    </div>
+
+    <div class="summary-item">
+      <div class="summary-icon" style="background: #dbeafe;">
+        <i class="fas fa-check-circle" style="color: #3b82f6;"></i>
+      </div>
+      <div class="summary-info">
+        <span class="summary-value">{{ getCompletedGoalsCount() }}</span>
+        <span class="summary-label">Completed</span>
+      </div>
+    </div>
+
+    <div class="summary-item">
+      <div class="summary-icon" style="background: #fef3c7;">
+        <i class="fas fa-clock" style="color: #f59e0b;"></i>
+      </div>
+      <div class="summary-info">
+        <span class="summary-value">{{ getActiveGoalsCount() }}</span>
+        <span class="summary-label">In Progress</span>
+      </div>
+    </div>
+
+    <div class="summary-item">
+      <div class="summary-icon" style="background: #e0e7ff;">
+        <i class="fas fa-coins" style="color: #6366f1;"></i>
+      </div>
+      <div class="summary-info">
+        <span class="summary-value">₹{{ getTotalSaved() | number:'1.0-0' }}</span>
+        <span class="summary-label">Total Saved</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Update Goal Modal -->
+<div class="modal-overlay" *ngIf="showUpdateModal" (click)="closeUpdateModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <!-- Modal Header -->
+    <div class="modal-header">
+      <h3>Update Goal Progress</h3>
+      <button class="modal-close" (click)="closeUpdateModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="modal-body" *ngIf="selectedGoal">
+      <!-- Current Goal Info -->
+      <div class="current-goal-info">
+        <div class="goal-icon-small" [style.background]="getCategoryColor(selectedGoal.category).bg">
+          <i class="fas" [ngClass]="getCategoryIcon(selectedGoal.category)" 
+             [style.color]="getCategoryColor(selectedGoal.category).icon"></i>
+        </div>
+        <div class="goal-info-text">
+          <h4>{{ selectedGoal.name }}</h4>
+          <p>
+            Current: ₹{{ selectedGoal.currentAmount | number:'1.0-0' }} / 
+            Target: ₹{{ selectedGoal.targetAmount | number:'1.0-0' }}
+          </p>
+          <div class="mini-progress-bar">
+            <div 
+              class="mini-progress-fill" 
+              [style.width.%]="getGoalProgress(selectedGoal)">
+            </div>
+          </div>
+          <span class="remaining-amount">
+            Remaining: ₹{{ (selectedGoal.targetAmount - selectedGoal.currentAmount) | number:'1.0-0' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Update Amount Input -->
+      <div class="form-group">
+        <label for="updateAmount">Add Amount (₹)</label>
+        <input 
+          type="number" 
+          id="updateAmount"
+          [(ngModel)]="updateAmount"
+          placeholder="Enter amount to add"
+          step="100"
+          min="1"
+          [disabled]="isUpdating">
+      </div>
+
+      <!-- Quick Amount Buttons -->
+      <div class="quick-amounts">
+        <button 
+          *ngFor="let amount of quickAmounts"
+          class="quick-amount-btn" 
+          (click)="updateAmount = amount"
+          [disabled]="isUpdating">
+          +₹{{ amount }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="modal-footer">
+      <button 
+        class="btn btn-secondary" 
+        (click)="closeUpdateModal()"
+        [disabled]="isUpdating">
+        Cancel
+      </button>
+      <button 
+        class="btn btn-primary" 
+        (click)="updateGoalProgress()"
+        [disabled]="!updateAmount || updateAmount <= 0 || isUpdating">
+        <span *ngIf="!isUpdating">Update Progress</span>
+        <span *ngIf="isUpdating">
+          <span class="loading-spinner"></span> Updating...
+        </span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div class="toast" *ngIf="showToast" [ngClass]="'toast-' + toastType">
+  <i class="fas" [ngClass]="toastType === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'"></i>
+  <span>{{ toastMessage }}</span>
+</div>

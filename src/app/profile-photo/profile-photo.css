@@ -1,0 +1,213 @@
+.profile-photo-wrapper {
+  display: inline-block;
+  position: relative;
+}
+
+.image-container {
+  position: relative;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 5px solid;
+  box-shadow: 0 8px 20px rgba(45, 212, 191, 0.3);
+  transition: all 0.3s ease;
+}
+
+.profile-photo-wrapper.editable .image-container {
+  cursor: pointer;
+}
+
+.profile-photo-wrapper.editable .image-container:hover {
+  transform: scale(1.05);
+  box-shadow: 0 12px 28px rgba(45, 212, 191, 0.4);
+}
+
+.profile-image,
+.image-placeholder {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.image-placeholder {
+  background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Loading Overlay */
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  z-index: 100;
+}
+
+.spinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #e2e8f0;
+  border-top-color: #2dd4bf;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Upload Indicator */
+.upload-indicator {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(45, 212, 191, 0.9);
+  color: white;
+  padding: 15px;
+  border-radius: 50%;
+  font-size: 24px;
+  z-index: 50;
+}
+
+/* Size Variants */
+.size-verysmall .image-container {
+  width: 30px;
+  height: 30px;
+  border-width: 1px;
+}
+
+
+.size-small .image-container {
+  width: 60px;
+  height: 60px;
+  border-width: 3px;
+}
+
+.size-small .image-placeholder span {
+  font-size: 30px;
+}
+
+.size-small .camera-icon {
+  width: 24px;
+  height: 24px;
+  bottom: 2px;
+  right: 2px;
+}
+
+.size-small .camera-icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+.size-small .spinner {
+  width: 20px;
+  height: 20px;
+  border-width: 2px;
+}
+
+.size-small .upload-indicator {
+  font-size: 16px;
+  padding: 8px;
+}
+
+.size-medium .image-container {
+  width: 120px;
+  height: 120px;
+  border-width: 4px;
+}
+
+.size-medium .image-placeholder span {
+  font-size: 60px;
+}
+
+.size-medium .camera-icon {
+  width: 36px;
+  height: 36px;
+  bottom: 5px;
+  right: 5px;
+}
+
+.size-medium .camera-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.size-medium .spinner {
+  width: 25px;
+  height: 25px;
+}
+
+.size-large .image-container {
+  width: 180px;
+  height: 180px;
+  border-width: 5px;
+}
+
+.size-large .image-placeholder span {
+  font-size: 80px;
+}
+
+.size-large .camera-icon {
+  width: 45px;
+  height: 45px;
+  bottom: 10px;
+  right: 10px;
+}
+
+.size-large .camera-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.size-large .spinner {
+  width: 30px;
+  height: 30px;
+}
+
+/* Camera Icon */
+.camera-icon {
+  position: absolute;
+  background: #2dd4bf;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(45, 212, 191, 0.4);
+  transition: all 0.3s ease;
+  z-index: 10;
+}
+
+.camera-icon:hover {
+  background: #14b8a6;
+  transform: scale(1.1);
+}
+
+.camera-icon.uploading {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.camera-icon svg {
+  fill: white;
+}
+
+/* Non-editable state */
+.profile-photo-wrapper:not(.editable) .image-container {
+  cursor: default;
+}
+
+.profile-photo-wrapper:not(.editable) .image-container:hover {
+  transform: none;
+  box-shadow: 0 8px 20px rgba(45, 212, 191, 0.3);
+}

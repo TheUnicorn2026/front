@@ -1,0 +1,168 @@
+/* Container */
+.slider-container {
+  width: 100%;
+  position: relative;
+  user-select: none;
+}
+
+/* Wrapper - handles overflow */
+.slider-wrapper {
+  overflow: hidden;
+  width: 100%;
+  position: relative;
+}
+
+/* Track - holds all slides in a row */
+.slider-track {
+  display: flex;
+  flex-wrap: nowrap;
+  width: 100%;
+  will-change: transform;
+}
+
+/* Each projected slide */
+.slider-track > ::ng-deep * {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Controls Container */
+.slider-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  gap: 12px;
+}
+
+/* Navigation Buttons */
+.slider-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  color: #2dd4bf;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.slider-btn:hover:not(:disabled) {
+  color: #14b8a6;
+  background-color: rgba(45, 212, 191, 0.1);
+}
+
+.slider-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.slider-btn i {
+  font-size: 12px;
+}
+
+/* Dots Container */
+.slider-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  padding: 0 10px;
+}
+
+/* Individual Dot */
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #cbd5e1;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+}
+
+.dot:hover {
+  background-color: #94a3b8;
+  transform: scale(1.2);
+}
+
+.dot.active {
+  background-color: #2dd4bf;
+  transform: scale(1.3);
+  border-color: rgba(45, 212, 191, 0.3);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .slider-controls {
+    margin-top: 12px;
+    gap: 8px;
+  }
+
+  .slider-btn {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  .btn-text {
+    display: none;
+  }
+
+  .slider-btn i {
+    font-size: 14px;
+  }
+
+  .slider-dots {
+    gap: 6px;
+    padding: 0 5px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .slider-btn {
+    padding: 4px 8px;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+  }
+}
+
+/* Optional: Add loading state */
+.slider-wrapper.loading {
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Optional: Smooth entrance animation */
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.slider-container {
+  animation: slideIn 0.3s ease-out;
+}

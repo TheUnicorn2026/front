@@ -1,0 +1,278 @@
+<!-- Debug Info - Remove this in production -->
+<!-- <div style="position: fixed; top: 10px; left:500px ; background: #000; color: #0f0; padding: 10px; z-index: 9999; font-family: monospace; border: 2px solid #0f0;">
+  DEBUG INFO:<br>
+  loading: {{loading}}<br>
+  transactions.length: {{transactions.length}}<br>
+  customerId: {{customerId}}<br>
+</div> -->
+
+<!-- Header -->
+<div class="header">
+  <div class="header-content">
+    <div class="logo-section">
+      <i class="fas fa-chart-line" style="color: #2dd4bf; font-size: 32px;"></i>
+      <h1>Financial Insights</h1>
+    </div>
+    <div class="nav-links">
+      <a routerLink="/dashboard"> Dashboard</a>
+      <a routerLink="/suggestions">Suggestions</a>
+      <a href="#" (click)="customer_logout()"> Logout</a>
+    </div>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="main-content">
+
+  <!-- Welcome Section -->
+  <div class="welcome-section">
+    <h2>Hello {{userName}}! 📊</h2>
+    <p>Here's a detailed analysis of your financial activity and spending patterns.</p>
+  </div>
+
+  <!-- Quick Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon" style="background: #d1fae5;">
+        <i class="fas fa-wallet" style="color: #10b981;"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-label">Net Balance</div>
+        <div class="stat-value" [ngClass]="stats.total >= 0 ? 'positive' : 'negative'">
+          ₹{{stats.total | number:'1.2-2'}}
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon" style="background: #dbeafe;">
+        <i class="fas fa-arrow-down" style="color: #3b82f6;"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-label">Total Income</div>
+        <div class="stat-value positive">₹{{stats.deposit | number:'1.2-2'}}</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon" style="background: #fee2e2;">
+        <i class="fas fa-arrow-up" style="color: #ef4444;"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-label">Total Expenses</div>
+        <div class="stat-value negative">₹{{stats.expense | number:'1.2-2'}}</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon" style="background: #fef3c7;">
+        <i class="fas fa-percentage" style="color: #f59e0b;"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-label">Savings Rate</div>
+        <div class="stat-value">{{getSavingsRate()}}%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" style="text-align: center; padding: 60px;">
+    <i class="fas fa-spinner fa-spin" style="font-size: 48px; color: #2dd4bf;"></i>
+    <p style="margin-top: 20px; color: #64748b; font-size: 16px;">Analyzing your financial data...</p>
+  </div>
+
+  <!-- Content - Only show when not loading -->
+  <ng-container *ngIf="!loading">
+    <!-- Spending Analysis -->
+    <div class="section" *ngIf="categoryBreakdown.length > 0">
+      <h3><i class="fas fa-chart-pie"></i> Spending by Category</h3>
+      <div class="category-grid">
+        <div class="category-card" *ngFor="let cat of categoryBreakdown">
+          <div class="category-header">
+            <div class="category-icon">
+              <i class="fas {{cat.icon}}"></i>
+            </div>
+            <div class="category-name">{{cat.name}}</div>
+          </div>
+          <div class="category-amount">₹{{cat.amount | number:'1.2-2'}}</div>
+          <div class="category-bar">
+            <div class="category-bar-fill" [style.width.%]="cat.percentage"></div>
+          </div>
+          <div class="category-footer">
+            <span>{{cat.percentage}}% of expenses</span>
+            <span>{{cat.count}} transactions</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- No Expenses Message -->
+    <div class="section" *ngIf="categoryBreakdown.length === 0">
+      <h3><i class="fas fa-chart-pie"></i> Spending by Category</h3>
+      <div style="text-align: center; padding: 40px; background: white; border-radius: 12px;">
+        <i class="fas fa-smile" style="font-size: 48px; color: #10b981; margin-bottom: 15px;"></i>
+        <p style="font-weight: 600; color: #10b981;">No expenses yet!</p>
+        <p style="font-size: 14px; color: #a0aec0; margin-top: 5px;">Start tracking your spending</p>
+      </div>
+    </div>
+
+    <!-- Transaction Patterns -->
+    <div class="section">
+      <h3><i class="fas fa-clock"></i> Transaction Patterns</h3>
+      <div class="patterns-grid">
+        <div class="pattern-card">
+          <div class="pattern-icon">
+            <i class="fas fa-calendar-day"></i>
+          </div>
+          <h4>Most Active Day</h4>
+          <div class="pattern-value">{{getMostActiveDay()}}</div>
+          <p>{{getMostActiveDayCount()}} transactions</p>
+        </div>
+
+        <div class="pattern-card">
+          <div class="pattern-icon">
+            <i class="fas fa-money-bill-wave"></i>
+          </div>
+          <h4>Average Transaction</h4>
+          <div class="pattern-value">₹{{getAverageTransaction() | number:'1.2-2'}}</div>
+          <p>Across all transactions</p>
+        </div>
+
+        <div class="pattern-card">
+          <div class="pattern-icon">
+            <i class="fas fa-shopping-cart"></i>
+          </div>
+          <h4>Largest Expense</h4>
+          <div class="pattern-value">₹{{getLargestExpense() | number:'1.2-2'}}</div>
+          <p>Single transaction</p>
+        </div>
+
+        <div class="pattern-card">
+          <div class="pattern-icon">
+            <i class="fas fa-piggy-bank"></i>
+          </div>
+          <h4>Best Savings Day</h4>
+          <div class="pattern-value">₹{{getBestSavingsDay() | number:'1.2-2'}}</div>
+          <p>Highest income day</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Monthly Comparison -->
+    <div class="section">
+      <h3><i class="fas fa-chart-bar"></i> Income vs Expenses</h3>
+      <div class="comparison-card">
+        <div class="comparison-row">
+          <div class="comparison-label">
+            <i class="fas fa-arrow-down" style="color: #10b981;"></i>
+            Income
+          </div>
+          <div class="comparison-bar-container">
+            <div class="comparison-bar income" [style.width.%]="getIncomePercentage()">
+              ₹{{stats.deposit | number:'1.0-0'}}
+            </div>
+          </div>
+        </div>
+        <div class="comparison-row">
+          <div class="comparison-label">
+            <i class="fas fa-arrow-up" style="color: #ef4444;"></i>
+            Expenses
+          </div>
+          <div class="comparison-bar-container">
+            <div class="comparison-bar expense" [style.width.%]="getExpensePercentage()">
+              ₹{{stats.expense | number:'1.0-0'}}
+            </div>
+          </div>
+        </div>
+        <div class="comparison-summary">
+          <div *ngIf="stats.total >= 0" style="color: #10b981;">
+            <i class="fas fa-check-circle"></i>
+            You're saving ₹{{stats.total | number:'1.2-2'}} this period
+          </div>
+          <div *ngIf="stats.total < 0" style="color: #ef4444;">
+            <i class="fas fa-exclamation-circle"></i>
+            You're spending ₹{{Math.abs(stats.total) | number:'1.2-2'}} more than earning
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Transactions -->
+    <div class="section">
+      <h3><i class="fas fa-list"></i> Top Transactions</h3>
+      <div class="top-transactions">
+        <div class="transaction-list">
+          <h4>Largest Income</h4>
+          <div *ngIf="getTopIncome().length === 0" style="text-align: center; padding: 20px; color: #a0aec0;">
+            No income transactions yet
+          </div>
+          <div class="transaction-item" *ngFor="let txn of getTopIncome().slice(0, 5)">
+            <div class="txn-icon" style="background: #d1fae5;">
+              <i class="fas fa-arrow-down" style="color: #10b981;"></i>
+            </div>
+            <div class="txn-info">
+              <div class="txn-desc">{{txn.description}}</div>
+              <div class="txn-date">{{txn.time}}</div>
+            </div>
+            <div class="txn-amount positive">+₹{{txn.credit_amt | number:'1.2-2'}}</div>
+          </div>
+        </div>
+
+        <div class="transaction-list">
+          <h4>Largest Expenses</h4>
+          <div *ngIf="getTopExpenses().length === 0" style="text-align: center; padding: 20px; color: #a0aec0;">
+            No expense transactions yet
+          </div>
+          <div class="transaction-item" *ngFor="let txn of getTopExpenses().slice(0, 5)">
+            <div class="txn-icon" style="background: #fee2e2;">
+              <i class="fas fa-arrow-up" style="color: #ef4444;"></i>
+            </div>
+            <div class="txn-info">
+              <div class="txn-desc">{{txn.description}}</div>
+              <div class="txn-date">{{txn.time}}</div>
+            </div>
+            <div class="txn-amount negative">-₹{{txn.debit_amt | number:'1.2-2'}}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Financial Health Score -->
+    <div class="section">
+      <h3><i class="fas fa-heartbeat"></i> Financial Health Score</h3>
+      <div class="health-score-card">
+        <div class="score-circle">
+          <svg width="200" height="200">
+            <circle cx="100" cy="100" r="90" fill="none" stroke="#e2e8f0" stroke-width="12"></circle>
+            <circle cx="100" cy="100" r="90" fill="none" stroke="#2dd4bf" stroke-width="12" stroke-dasharray="565"
+              [attr.stroke-dashoffset]="getHealthScoreDashoffset()" transform="rotate(-90 100 100)"></circle>
+          </svg>
+          <div class="score-text">
+            <div class="score-value">{{getHealthScore()}}</div>
+            <div class="score-label">Score</div>
+          </div>
+        </div>
+        <div class="score-details">
+          <h4>Health Factors:</h4>
+          <div class="score-factor" [ngClass]="getSavingsRate() >= 20 ? 'good' : 'needs-work'">
+            <i class="fas" [ngClass]="getSavingsRate() >= 20 ? 'fa-check-circle' : 'fa-times-circle'"></i>
+            <span>Savings Rate: {{getSavingsRate()}}%</span>
+          </div>
+          <div class="score-factor" [ngClass]="stats.total >= 0 ? 'good' : 'needs-work'">
+            <i class="fas" [ngClass]="stats.total >= 0 ? 'fa-check-circle' : 'fa-times-circle'"></i>
+            <span>Positive Balance</span>
+          </div>
+          <div class="score-factor" [ngClass]="transactions.length >= 10 ? 'good' : 'needs-work'">
+            <i class="fas" [ngClass]="transactions.length >= 10 ? 'fa-check-circle' : 'fa-times-circle'"></i>
+            <span>Transaction Tracking</span>
+          </div>
+          <div class="score-factor" [ngClass]="getExpensePercentage() <= 80 ? 'good' : 'needs-work'">
+            <i class="fas" [ngClass]="getExpensePercentage() <= 80 ? 'fa-check-circle' : 'fa-times-circle'"></i>
+            <span>Expense Control</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+</div>
